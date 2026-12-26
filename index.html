@@ -51,4 +51,77 @@ const achievements=[{id:'first',name:'첫 발걸음',desc:'처음으로 퀘스�
 function renderEditors(){editor('workoutEditor',data.settings.workout,'workout');editor('habitEditor',data.settings.habits,'habits')}function editor(id,items,type){let root=$(id);root.innerHTML='';items.forEach((v,i)=>{let row=document.createElement('div');row.className='itemRow';let inp=document.createElement('input');inp.className='field';inp.value=v;inp.dataset.type=type;inp.dataset.index=i;let del=document.createElement('button');del.className='btn';del.textContent='삭제';del.onclick=()=>{items.splice(i,1);renderEditors()};row.append(inp,del);root.append(row)})}function addItem(type){data.settings[type].push(type==='workout'?'새 운동 퀘스트':'새 생활 습관');renderEditors()}function saveSettings(){for(let type of ['workout','habits']){let vals=[...document.querySelectorAll('input[data-type="'+type+'"]')].map(x=>x.value.trim()).filter(Boolean);if(!vals.length){toast('각 목록에 한 개 이상 남겨주세요.');return}data.settings[type]=vals}save();renderAll();showView('today');toast('갓생 리스트를 저장했어요.')}
 function exportData(){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=url;a.download='갓생기록-백업.json';a.click();URL.revokeObjectURL(url)}async function importData(e){let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!x.settings||!x.days)throw Error();if(!confirm('현재 기록을 백업 파일 내용으로 복원할까요?'))return;data=x;data.game=data.game||{xp:0,gold:0,tickets:0,pulls:0,inventory:[],placed:[],claimed:[],history:[],dailyRewards:[]};data.game.dailyRewards=data.game.dailyRewards||[];data.workoutLogs=data.workoutLogs||[];game=data.game;game.dailyRewards=game.dailyRewards||[];save();renderAll();toast('기록을 복원했어요.')}catch(err){toast('올바른 갓생 백업 파일이 아니에요.')}e.target.value=''}
 function renderAll(){renderToday();renderWorkout();renderKingdom();renderGacha();renderAchievements()}renderAll();save();
+<script>
+(function(){
+  let taps = 0;
+  let timer = null;
+
+  const badge = document.createElement('button');
+  badge.textContent = 'v1.0';
+
+  badge.style.cssText =
+    'position:fixed;' +
+    'bottom:8px;' +
+    'right:8px;' +
+    'z-index:99999;' +
+    'background:#222;' +
+    'color:#fff;' +
+    'padding:8px 12px;' +
+    'border:1px solid #777;' +
+    'border-radius:8px;' +
+    'font-size:11px;';
+
+  badge.onclick = function(){
+    taps++;
+
+    clearTimeout(timer);
+    timer = setTimeout(function(){
+      taps = 0;
+    }, 2500);
+
+    if(taps < 7) return;
+
+    taps = 0;
+
+    const password = prompt('개발자 비밀번호를 입력하세요');
+
+    if(password !== 'UBIN-DEV-2026'){
+      alert('비밀번호가 틀렸습니다.');
+      return;
+    }
+
+    const amountText = prompt('추가할 골드 수량을 입력하세요');
+
+    if(amountText === null) return;
+
+    const amount = Number(amountText);
+
+    if(!Number.isSafeInteger(amount) || amount <= 0){
+      alert('올바른 골드 수량을 입력하세요.');
+      return;
+    }
+
+    if(!game || typeof game.gold !== 'number'){
+      alert('게임 데이터를 찾을 수 없습니다.');
+      return;
+    }
+
+    game.gold += amount;
+
+    save();
+
+    if(typeof renderAll === 'function'){
+      renderAll();
+    }
+
+    if(typeof toast === 'function'){
+      toast(amount.toLocaleString() + 'G 추가 완료!');
+    } else {
+      alert(amount.toLocaleString() + 'G 추가 완료!');
+    }
+  };
+
+  document.body.appendChild(badge);
+})();
+</script>
 </script></body></html>
